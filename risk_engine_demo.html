@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Risk-to-Action Engine</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+:root{
+  --bg:#f2f2f7;
+  --surface:#ffffff;
+  --surface2:#f7f8fa;
+  --border:rgba(0,0,0,.08);
+  --border2:rgba(0,0,0,.13);
+  --text:#1c1c1e;
+  --text2:#636366;
+  --text3:#aeaeb2;
+  --mono:'JetBrains Mono',monospace;
+  --sans:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;
+  --blue:#0a7aff;
+  --blue-dark:#0055cc;
+  --red:#ff3b30;     --red-bg:#fff2f1;   --red-bd:#ffc9c6;
+  --green:#28a745;   --green-bg:#f0faf3; --green-bd:#9fdcb4;
+  --amber:#c96a00;   --amber-bg:#fff8ee; --amber-bd:#f5d494;
+  --shadow:0 2px 12px rgba(0,0,0,.08), 0 0 0 .5px rgba(0,0,0,.06);
+  --shadow-lg:0 4px 24px rgba(0,0,0,.10), 0 0 0 .5px rgba(0,0,0,.06);
+  --r:14px; --rl:18px; --rx:22px;
+}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  font-size:13px;
+  min-height:100vh;
+  padding:36px 28px 72px;
+  line-height:1.5;
+}
+
+/* ── Background grid texture ── */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(0,122,255,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,122,255,.04) 1px, transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
+body>*{position:relative;z-index:1;}
+
+/* ── Header ── */
+.header{
+  margin-bottom:32px;
+}
+.header-top{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:16px;
+}
+.title-block{}
+.title-eyebrow{
+  font-family:var(--mono);
+  font-size:11px;
+  font-weight:500;
+  letter-spacing:.12em;
+  color:var(--blue);
+  text-transform:uppercase;
+  margin-bottom:6px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.title-eyebrow::before{
+  content:'';
+  display:inline-block;
+  width:18px;
+  height:2px;
+  background:var(--blue);
+  border-radius:1px;
+}
+.title-main{
+  font-size:34px;
+  font-weight:700;
+  letter-spacing:-.5px;
+  color:var(--text);
+  line-height:1.1;
+}
+.title-main span{
+  color:var(--blue);
+}
+.title-sub{
+  font-size:14px;
+  color:var(--text2);
+  margin-top:8px;
+  font-weight:400;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.title-dot{
+  width:3px;
+  height:3px;
+  border-radius:50%;
+  background:var(--text3);
+}
+.status-block{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:8px;
+  padding-top:4px;
+}
+.status-pill{
+  font-family:var(--mono);
+  font-size:12px;
+  font-weight:600;
+  padding:8px 18px;
+  border-radius:30px;
+  border:1.5px solid var(--border2);
+  color:var(--text2);
+  background:var(--surface);
+  box-shadow:var(--shadow);
+  transition:all .25s;
+  white-space:nowrap;
+}
+.status-label{
+  font-family:var(--mono);
+  font-size:10px;
+  color:var(--text3);
+  letter-spacing:.06em;
+}
+
+/* ── Grid ── */
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:16px;
+  align-items:start;
+}
+
+/* ── Card ── */
+.card{
+  background:var(--surface);
+  border-radius:var(--rl);
+  box-shadow:var(--shadow);
+  padding:18px 20px;
+}
+.col{display:flex;flex-direction:column;gap:10px;}
+
+/* ── Section label ── */
+.section-step{
+  font-family:var(--sans);
+  font-size:16px;
+  font-weight:700;
+  letter-spacing:-.2px;
+  color:var(--text);
+  margin-bottom:14px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.section-step .step-num{
+  font-family:var(--mono);
+  font-size:11px;
+  font-weight:600;
+  color:var(--blue);
+  background:rgba(10,122,255,.1);
+  padding:3px 8px;
+  border-radius:6px;
+  letter-spacing:.04em;
+  flex-shrink:0;
+}
+.section-step::after{
+  content:'';
+  flex:1;
+  height:1px;
+  background:linear-gradient(90deg, rgba(0,0,0,.08), transparent);
+}
+
+/* ── Inputs ── */
+.irow{margin-bottom:14px;}
+.irow:last-child{margin-bottom:0;}
+.irow label{
+  font-size:11px;
+  color:var(--text2);
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:5px;
+  font-weight:500;
+}
+.irow label span{
+  color:var(--text);
+  font-family:var(--mono);
+  font-weight:600;
+  font-size:12px;
+}
+.irow select{
+  width:100%;
+  background:var(--surface2);
+  border:1.5px solid var(--border2);
+  color:var(--text);
+  padding:9px 12px;
+  border-radius:10px;
+  font-size:12px;
+  font-family:var(--mono);
+  outline:none;
+  cursor:pointer;
+  appearance:none;
+  -webkit-appearance:none;
+}
+.irow select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,122,255,.12);}
+input[type=range]{
+  width:100%;
+  -webkit-appearance:none;
+  appearance:none;
+  height:4px;
+  background:linear-gradient(90deg, var(--blue) var(--pct,50%), #dde0e6 var(--pct,50%));
+  border-radius:2px;
+  outline:none;
+  cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:18px;height:18px;
+  border-radius:50%;
+  background:white;
+  border:2px solid var(--blue);
+  box-shadow:0 1px 6px rgba(0,122,255,.30);
+  cursor:pointer;
+  transition:transform .1s;
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15);}
+
+/* ── Metric cards ── */
+.mcard{
+  background:var(--surface2);
+  border-radius:var(--r);
+  padding:13px 15px;
+  border:1px solid var(--border);
+}
+.mcard-label{
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:.06em;
+  color:var(--text3);
+  text-transform:uppercase;
+  margin-bottom:8px;
+}
+.mcard-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+.big-num{
+  font-family:var(--mono);
+  font-size:28px;
+  font-weight:600;
+  letter-spacing:-.5px;
+  transition:color .2s;
+  line-height:1;
+}
+.big-sm{font-size:22px;}
+.mcard-sub{
+  font-size:10px;
+  color:var(--text3);
+  margin-top:6px;
+  font-family:var(--mono);
+}
+.badge{
+  font-family:var(--mono);
+  font-size:10px;
+  font-weight:700;
+  padding:4px 10px;
+  border-radius:20px;
+  white-space:nowrap;
+  border:1.5px solid transparent;
+  transition:all .2s;
+  letter-spacing:.04em;
+}
+
+/* ── Hedge box ── */
+.hedge-box{
+  border-radius:var(--r);
+  padding:14px 16px;
+  border:1.5px solid var(--border);
+  background:var(--surface2);
+  transition:all .25s;
+}
+.hedge-tag{
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:.06em;
+  color:var(--text3);
+  text-transform:uppercase;
+  margin-bottom:8px;
+}
+.hedge-action{
+  font-family:var(--mono);
+  font-size:18px;
+  font-weight:700;
+  margin-bottom:6px;
+  transition:color .2s;
+  letter-spacing:-.3px;
+}
+.hedge-detail{
+  font-family:var(--mono);
+  font-size:10px;
+  color:var(--text2);
+}
+
+/* ── Mode selector (iOS segmented) ── */
+.seg-wrap{
+  background:var(--surface2);
+  border-radius:10px;
+  padding:4px;
+  display:flex;
+  gap:0;
+  border:1px solid var(--border);
+}
+.seg-btn{
+  flex:1;
+  font-family:var(--mono);
+  font-size:11px;
+  font-weight:500;
+  padding:7px 0;
+  border-radius:7px;
+  border:none;
+  background:transparent;
+  color:var(--text2);
+  cursor:pointer;
+  transition:all .18s;
+}
+.seg-btn.active{
+  background:var(--surface);
+  color:var(--blue);
+  font-weight:600;
+  box-shadow:0 1px 4px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.06);
+}
+
+/* ── Inner card ── */
+.inner{
+  background:var(--surface2);
+  border-radius:var(--r);
+  padding:13px 15px;
+  border:1px solid var(--border);
+}
+.inner-label{
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:.06em;
+  color:var(--text3);
+  text-transform:uppercase;
+  margin-bottom:10px;
+}
+
+/* ── Info rows ── */
+.irow2{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  font-size:11px;
+  padding:4px 0;
+  border-bottom:1px solid var(--border);
+}
+.irow2:last-child{border-bottom:none;padding-bottom:0;}
+.irow2:first-child{padding-top:0;}
+.ikey{color:var(--text3);font-family:var(--mono);font-size:10px;}
+.ival{color:var(--text2);font-family:var(--mono);font-size:10px;text-align:right;}
+
+/* ── Residual rows ── */
+.rrow{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  padding:4px 0;
+  border-bottom:1px solid var(--border);
+}
+.rrow:last-child{border-bottom:none;}
+.rtext{font-family:var(--mono);font-size:10px;color:var(--text2);flex:1;}
+.rbadge{
+  font-family:var(--mono);
+  font-size:9px;
+  font-weight:700;
+  padding:2px 8px;
+  border-radius:20px;
+  border:1.5px solid transparent;
+  white-space:nowrap;
+  letter-spacing:.04em;
+}
+
+/* ── Trade-off bar ── */
+.tradeoff{
+  margin-top:16px;
+  background:var(--surface);
+  border-radius:var(--rl);
+  box-shadow:var(--shadow);
+  padding:16px 22px;
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:0;
+}
+.to-item{
+  padding:0 20px;
+  border-right:1px solid var(--border);
+}
+.to-item:first-child{padding-left:0;}
+.to-item:last-child{border-right:none;}
+.to-label{
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:.06em;
+  color:var(--text3);
+  text-transform:uppercase;
+  margin-bottom:6px;
+}
+.to-val{
+  font-family:var(--mono);
+  font-size:16px;
+  font-weight:700;
+  transition:color .2s;
+}
+
+/* ── Footer ── */
+.footer{
+  text-align:center;
+  font-family:var(--mono);
+  font-size:10px;
+  color:var(--text3);
+  margin-top:32px;
+  letter-spacing:.04em;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<div class="header">
+  <div class="header-top">
+    <div class="title-block">
+      <div class="title-eyebrow">Options risk framework</div>
+      <div class="title-main">Risk-to-Action <span>Engine</span></div>
+      <div class="title-sub">
+        <span>Greeks estimation</span>
+        <div class="title-dot"></div>
+        <span>Hedge recommendation</span>
+        <div class="title-dot"></div>
+        <span>Execution intelligence</span>
+      </div>
+    </div>
+    <div class="status-block">
+      <div class="status-label">System status</div>
+      <div id="status" class="status-pill">Computing...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MAIN GRID ═══ -->
+<div class="grid">
+
+  <!-- Col 1: Input -->
+  <div class="card">
+    <div class="section-step"><span class="step-num">01</span>Position input</div>
+    <div class="irow">
+      <label>Position type</label>
+      <select id="posType">
+        <option value="sell_call">Short call (sell call)</option>
+        <option value="sell_put">Short put (sell put)</option>
+      </select>
+    </div>
+    <div class="irow">
+      <label>Underlying price (S) <span id="S-out">100</span></label>
+      <input type="range" id="S" min="80" max="130" value="100" step="1">
+    </div>
+    <div class="irow">
+      <label>Strike price (K) <span id="K-out">100</span></label>
+      <input type="range" id="K" min="80" max="130" value="100" step="1">
+    </div>
+    <div class="irow">
+      <label>Days to expiry <span id="T-out">7d</span></label>
+      <input type="range" id="T" min="1" max="60" value="7" step="1">
+    </div>
+    <div class="irow">
+      <label>Implied vol (IV) <span id="iv-out">80%</span></label>
+      <input type="range" id="iv" min="10" max="200" value="80" step="1">
+    </div>
+    <div class="irow">
+      <label>Position size (contracts) <span id="size-out">12</span></label>
+      <input type="range" id="size" min="1" max="50" value="12" step="1">
+    </div>
+    <div class="irow">
+      <label>Delta threshold <span id="thresh-out">5.0</span></label>
+      <input type="range" id="thresh" min="1" max="20" value="5" step="0.5">
+    </div>
+  </div>
+
+  <!-- Col 2: Exposure -->
+  <div class="col">
+    <div class="section-step"><span class="step-num">02</span>Exposure analysis</div>
+    <div class="mcard">
+      <div class="mcard-label">Net portfolio delta (Δ)</div>
+      <div class="mcard-top">
+        <div class="big-num" id="delta-val">—</div>
+        <span class="badge" id="delta-badge">—</span>
+      </div>
+      <div class="mcard-sub">P&amp;L per $1 BTC price move</div>
+    </div>
+    <div class="mcard">
+      <div class="mcard-label">Gamma risk (Γ)</div>
+      <div class="mcard-top">
+        <div class="big-num big-sm" id="gamma-val">—</div>
+        <span class="badge" id="gamma-badge">—</span>
+      </div>
+      <div class="mcard-sub">Delta drift per $1 move</div>
+    </div>
+    <div class="mcard">
+      <div class="mcard-label">Vega risk (ν)</div>
+      <div class="mcard-top">
+        <div class="big-num big-sm" id="vega-val">—</div>
+        <span class="badge" id="vega-badge">—</span>
+      </div>
+      <div class="mcard-sub">P&amp;L per 1% IV change</div>
+    </div>
+    <div class="mcard">
+      <div class="mcard-label">Moneyness</div>
+      <div style="font-family:var(--mono);font-size:15px;font-weight:600;color:var(--text);margin-top:4px;" id="moneyness-val">—</div>
+      <div class="mcard-sub" id="moneyness-ratio">S/K = —</div>
+    </div>
+  </div>
+
+  <!-- Col 3: Hedge & Execution -->
+  <div class="col">
+    <div class="section-step"><span class="step-num">03</span>Hedge &amp; execution</div>
+
+    <div class="hedge-box" id="hedge-box">
+      <div class="hedge-tag">Suggested hedge action</div>
+      <div class="hedge-action" id="hedge-action">—</div>
+      <div class="hedge-detail" id="hedge-detail">—</div>
+    </div>
+
+    <div class="inner">
+      <div class="inner-label">Execution mode</div>
+      <div class="seg-wrap">
+        <button class="seg-btn" id="mode-manual" onclick="setMode('manual')">Manual</button>
+        <button class="seg-btn" id="mode-semi"   onclick="setMode('semi')">Semi-auto</button>
+        <button class="seg-btn" id="mode-auto"   onclick="setMode('auto')">Auto</button>
+      </div>
+    </div>
+
+    <div class="inner">
+      <div class="inner-label">Trigger logic</div>
+      <div id="trigger-lines"></div>
+    </div>
+
+    <div class="inner">
+      <div class="inner-label">Residual risk &amp; guardrails</div>
+      <div id="residual-lines"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ TRADE-OFF BAR ═══ -->
+<div class="tradeoff">
+  <div class="to-item"><div class="to-label">Hedge accuracy</div><div class="to-val" id="to-accuracy">—</div></div>
+  <div class="to-item"><div class="to-label">Est. hedge cost</div><div class="to-val" id="to-cost">—</div></div>
+  <div class="to-item"><div class="to-label">Rebalance freq</div><div class="to-val" id="to-freq">—</div></div>
+  <div class="to-item"><div class="to-label">Exec complexity</div><div class="to-val" id="to-complexity">—</div></div>
+</div>
+
+<div class="footer">Black-Scholes pricing model &nbsp;·&nbsp; Δ / Γ / ν at portfolio level &nbsp;·&nbsp; Perp hedge for delta only &nbsp;·&nbsp; Simplified demo</div>
+
+<script>
+function normalCDF(x){
+  const ax=Math.abs(x),t=1/(1+0.2316419*ax);
+  const d=Math.exp(-0.5*x*x)/Math.sqrt(2*Math.PI);
+  const p=1-d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+  return x>=0?p:1-p;
+}
+function normalPDF(x){return Math.exp(-0.5*x*x)/Math.sqrt(2*Math.PI);}
+
+function calcGreeks(S,K,Td,ivp,pos,sz){
+  const T=Math.max(Td/365,.001),sig=Math.max(ivp/100,.01),r=.05;
+  const d1=(Math.log(S/K)+(r+.5*sig*sig)*T)/(sig*Math.sqrt(T));
+  const N=normalCDF(d1),n=normalPDF(d1);
+  const ld=pos==='sell_call'?N:(N-1);
+  return{delta:-ld*sz, gamma:-(n/(S*sig*Math.sqrt(T)))*sz, vega:-(S*n*Math.sqrt(T)/100)*sz, moneyness:S/K};
+}
+
+const C={
+  HIGH:{bg:'#fff2f1',fg:'#d63031',bd:'#f5b8b4'},
+  MED: {bg:'#fff8ee',fg:'#c96a00',bd:'#f5d494'},
+  LOW: {bg:'#f0faf3',fg:'#1a7a4a',bd:'#9fdcb4'}
+};
+
+let execMode='semi';
+
+function applyBadge(el,lv){
+  el.textContent=lv;
+  el.style.background=C[lv].bg;
+  el.style.color=C[lv].fg;
+  el.style.borderColor=C[lv].bd;
+}
+
+function rb(lv){
+  return`<span class="rbadge" style="background:${C[lv].bg};color:${C[lv].fg};border-color:${C[lv].bd};">${lv}</span>`;
+}
+
+function syncSlider(id){
+  const el=document.getElementById(id);
+  const pct=((el.value-el.min)/(el.max-el.min)*100).toFixed(1)+'%';
+  el.style.setProperty('--pct',pct);
+}
+
+function update(){
+  const S=+document.getElementById('S').value, K=+document.getElementById('K').value;
+  const T=+document.getElementById('T').value, iv=+document.getElementById('iv').value;
+  const sz=+document.getElementById('size').value, thr=+document.getElementById('thresh').value;
+  const pos=document.getElementById('posType').value;
+
+  ['S','K','T','iv','size','thresh'].forEach(syncSlider);
+
+  document.getElementById('S-out').textContent=S;
+  document.getElementById('K-out').textContent=K;
+  document.getElementById('T-out').textContent=T+'d';
+  document.getElementById('iv-out').textContent=iv+'%';
+  document.getElementById('size-out').textContent=sz;
+  document.getElementById('thresh-out').textContent=thr.toFixed(1);
+
+  const g=calcGreeks(S,K,T,iv,pos,sz);
+  const ad=Math.abs(g.delta);
+  const dl=ad>thr*1.3?'HIGH':ad>thr*0.7?'MED':'LOW';
+
+  const de=document.getElementById('delta-val');
+  de.textContent=g.delta.toFixed(2); de.style.color=C[dl].fg;
+  applyBadge(document.getElementById('delta-badge'),dl);
+
+  const ag=Math.abs(g.gamma*S);
+  const gl=ag>.3?'HIGH':ag>.1?'MED':'LOW';
+  const ge=document.getElementById('gamma-val');
+  ge.textContent=g.gamma.toFixed(4); ge.style.color=C[gl].fg;
+  applyBadge(document.getElementById('gamma-badge'),gl);
+
+  const av=Math.abs(g.vega);
+  const vl=av>.4?'HIGH':av>.15?'MED':'LOW';
+  const ve=document.getElementById('vega-val');
+  ve.textContent=g.vega.toFixed(3); ve.style.color=C[vl].fg;
+  applyBadge(document.getElementById('vega-badge'),vl);
+
+  const diff=Math.abs(g.moneyness-1);
+  const mLabel=diff<.02?'At the money (ATM)':pos==='sell_call'?(g.moneyness>1?'In the money (ITM)':'Out of the money (OTM)'):(g.moneyness<1?'In the money (ITM)':'Out of the money (OTM)');
+  document.getElementById('moneyness-val').textContent=mLabel;
+  document.getElementById('moneyness-ratio').textContent='S / K = '+g.moneyness.toFixed(3);
+
+  const act=ad>thr, dir=g.delta<0?'Long':'Short';
+  const slv=act?'HIGH':'LOW';
+
+  const pill=document.getElementById('status');
+  pill.textContent=act?'Action required':'Within threshold';
+  pill.style.background=C[slv].bg; pill.style.color=C[slv].fg;
+  pill.style.border=`1.5px solid ${C[slv].bd}`;
+
+  const hb=document.getElementById('hedge-box');
+  const ha=document.getElementById('hedge-action');
+  const hd=document.getElementById('hedge-detail');
+  hb.style.background=C[slv].bg; hb.style.borderColor=C[slv].bd;
+  if(act){
+    ha.textContent=dir+' '+ad.toFixed(2)+' BTC-PERP';
+    ha.style.color=C.HIGH.fg;
+    hd.textContent='Threshold-rebalancing delta hedge  ·  |Δ| = '+ad.toFixed(2);
+  } else {
+    ha.textContent='No hedge action needed';
+    ha.style.color=C.LOW.fg;
+    hd.textContent='|Δ| = '+ad.toFixed(2)+' ≤ threshold '+thr.toFixed(1);
+  }
+
+  const trig=act
+    ?`<span style="color:${C.HIGH.fg};font-family:var(--mono);font-weight:700;font-size:10px;">TRIGGERED</span>`
+    :`<span style="color:var(--text3);font-family:var(--mono);font-size:10px;">monitoring</span>`;
+  const mmap={manual:'Manual approval',semi:'Semi-auto (alert + confirm)',auto:'Auto-execute immediately'};
+  document.getElementById('trigger-lines').innerHTML=
+    `<div class="irow2"><span class="ikey">Δ breach rule</span><span class="ival">|Δ| > ${thr.toFixed(1)}</span></div>`+
+    `<div class="irow2"><span class="ikey">Breach status</span>${trig}</div>`+
+    `<div class="irow2"><span class="ikey">Price spike</span><span class="ival">> 3% move → re-evaluate</span></div>`+
+    `<div class="irow2"><span class="ikey">IV spike</span><span class="ival">> 20% jump → pause auto</span></div>`+
+    `<div class="irow2"><span class="ikey">Exec mode</span><span class="ival" style="color:var(--blue);">${mmap[execMode]}</span></div>`;
+
+  const cap=Math.min(Math.ceil(ad*1.3),20);
+  const note=execMode==='auto'?'Auto paused in vol spikes':'Human in loop ('+execMode+')';
+  document.getElementById('residual-lines').innerHTML=
+    `<div class="rrow"><span class="rtext">Γ not hedged via perps</span>${rb(gl)}</div>`+
+    `<div class="rrow"><span class="rtext">ν not hedged via perps</span>${rb(vl)}</div>`+
+    `<div class="rrow"><span class="rtext">Max hedge cap: ${cap} BTC</span>${rb('LOW')}</div>`+
+    `<div class="rrow"><span class="rtext">${note}</span>${rb('LOW')}</div>`;
+
+  const cost=ad>10?'HIGH':ad>5?'MED':'LOW';
+  const acc=dl==='HIGH'?'MED':'HIGH';
+  const cpx=execMode==='auto'?'HIGH':execMode==='semi'?'MED':'LOW';
+
+  const ta=document.getElementById('to-accuracy');
+  ta.textContent=acc; ta.style.color=C[acc==='HIGH'?'LOW':'MED'].fg;
+  const tc=document.getElementById('to-cost');
+  tc.textContent=cost; tc.style.color=C[cost].fg;
+  const tf=document.getElementById('to-freq');
+  tf.textContent=gl; tf.style.color=C[gl].fg;
+  const tx=document.getElementById('to-complexity');
+  tx.textContent=cpx; tx.style.color=C[cpx].fg;
+}
+
+function setMode(m){
+  execMode=m;
+  ['manual','semi','auto'].forEach(x=>{
+    document.getElementById('mode-'+x).className='seg-btn'+(x===m?' active':'');
+  });
+  update();
+}
+
+['S','K','T','iv','size','thresh'].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener('input',update);
+  syncSlider(id);
+});
+document.getElementById('posType').addEventListener('change',update);
+setMode('semi');
+update();
+</script>
+</body>
+</html>
